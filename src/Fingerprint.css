@@ -1,4 +1,4 @@
-/* Fingerprint.css (Scoped + OLD DESIGN LOOK) */
+/* Fingerprint.css  */
 
 .fp-scope .page {
   min-height: 100vh;
@@ -12,7 +12,7 @@
   position: relative;
 }
 
-/* ✅ Glass box مثل القديم */
+
 .fp-scope .fingerprint-box {
   width: 380px;
   padding: 38px 34px;
@@ -33,14 +33,14 @@
   color: #ffffff;
 }
 
-/* ✅ مهم: لا تحطي لون ثابت هون عشان inline يشتغل */
+
 .fp-scope .fingerprint-box p {
   font-size: 14px;
   margin-bottom: 18px;
   line-height: 1.35;
 }
 
-/* ✅ الصورة ترجع تبان (لأن الخلفية صارت شفافة/مائلة للأزرق) */
+/* الصورة ترجع تبان (لأن الخلفية صارت شفافة/مائلة للأزرق) */
 .fp-scope .fingerprint-img {
   width: 130px;
   margin: 12px 0 18px;
@@ -49,7 +49,7 @@
 }
 
 
-/* ✅ زر مثل القديم (pill + shadow) */
+/*  زر مثل القديم (pill + shadow) */
 .fp-scope .btn.enroll,
 .fp-scope .btn.success {
   min-width: 260px;

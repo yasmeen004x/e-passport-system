@@ -1,9 +1,10 @@
 // StampForm.jsx
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { BrowserProvider, Contract } from "ethers"; // ethers v6
 import Header from "./Header";
 import "./StampForm.css";
+import { api } from "./api";
 
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
@@ -11,6 +12,7 @@ const API_BASE_URL =
   "http://localhost:5000";
 
 const CONTRACT_ADDRESS = "0x00b390cab5863af012558a6829d4066280b860c5";
+
 // ✅ ABI مطابق للكونتراكت (MovementType: ENTRY=0, EXIT=1)
 const CONTRACT_ABI = [
   "event MovementRecorded((uint256 movementId,uint256 idNumber,uint8 movementType,string country,string borderPoint,string stampNumber,string stampDate,string passportNumber,string officerStaffCode) data,address indexed recordedBy,uint256 recordedAt)",
@@ -27,11 +29,17 @@ export default function StampForm() {
     country: "",
     direction: "exit", // "entry" | "exit"
     borderPoint: "",
-    date: "",
+    date: "", // رح تتعبى تلقائي
     stampNumber: "",
   });
 
   const [loading, setLoading] = useState(false);
+
+  // ✅ تاريخ اليوم (محلي) عند فتح الصفحة
+  useEffect(() => {
+    const todayLocal = new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD (محلي)
+    setFormData((prev) => ({ ...prev, date: todayLocal }));
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -78,7 +86,6 @@ export default function StampForm() {
     const provider = new BrowserProvider(window.ethereum);
     await provider.send("eth_requestAccounts", []);
     const signer = await provider.getSigner();
-
     const contract = new Contract(CONTRACT_ADDRESS, CONTRACT_ABI, signer);
 
     const movementType = formData.direction === "entry" ? 0 : 1;
@@ -98,35 +105,37 @@ export default function StampForm() {
     await tx.wait();
   };
 
-  const saveMovementInBackend = async () => {
-    if (!idNumber) throw new Error("Missing idNumber");
+const saveMovementInBackend = async () => {
+  if (!idNumber) throw new Error("Missing idNumber");
 
-    const movementTypeStr = formData.direction === "entry" ? "ENTRY" : "EXIT";
+  const movementTypeStr = formData.direction === "entry" ? "ENTRY" : "EXIT";
 
-    const payload = {
-      movementType: movementTypeStr,
-      country: formData.country,
-      borderPoint: formData.borderPoint,
-      stampNumber: formData.stampNumber,
-      stampDate: formData.date,
-      passportNumber: passportNumber || null,
-      officerStaffCode: officerStaffCode || null,
-    };
-
-    const res = await fetch(`${API_BASE_URL}/api/passports/${idNumber}/movements`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      console.error("Backend save error:", data);
-      throw new Error(data?.error || "حدث خطأ أثناء حفظ الختم في الباك إند");
-    }
-
-    return data?.movementId;
+  const payload = {
+    movementType: movementTypeStr,
+    country: formData.country,
+    borderPoint: formData.borderPoint,
+    stampNumber: formData.stampNumber,
+    stampDate: formData.date,
+    passportNumber: passportNumber || null,
+    officerStaffCode: officerStaffCode || null,
   };
+
+  try {
+    const { data } = await api.post(
+      `/api/passports/${encodeURIComponent(idNumber)}/movements`,
+      payload
+    );
+    return data?.movementId;
+  } catch (e) {
+    console.error("Backend save error:", e?.response?.data || e);
+    const msg =
+      e?.response?.data?.error ||
+      (e?.response?.status === 401 ? "Unauthorized (اعملي تسجيل دخول من جديد)" : null) ||
+      "حدث خطأ أثناء حفظ الختم في الباك إند";
+    throw new Error(msg);
+  }
+};
+
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -147,10 +156,9 @@ export default function StampForm() {
         console.error("Could not read last movement from chain:", err);
       }
 
-      // ✅ على user.e-passport.me ممنوع API -> لا تنادي الباك إند
       const isBlockchainOnlyHost = window.location.hostname.endsWith("user.e-passport.me");
       if (!isBlockchainOnlyHost) {
-        await saveMovementInBackend(); // ✅ اللوكال يضل شغال زي ما هو
+        await saveMovementInBackend();
       }
 
       navigate("/StampData", {
@@ -194,10 +202,11 @@ export default function StampForm() {
                 </select>
               </label>
 
-              <label>
+<label>
                 Date:
-                <input type="date" name="date" value={formData.date} onChange={handleChange} required />
+                <input type="date" name="date" value={formData.date} disabled />
               </label>
+
 
               <label>
                 Stamp Number:

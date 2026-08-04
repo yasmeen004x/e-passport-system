@@ -32,6 +32,9 @@
   border-radius: 14px;
   padding: 22px 22px;
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.14);
+   position: relative;   /* ✅ مهم */
+ overflow: visible;
+
 }
 
 .sd-scope .sd-card h2 {
@@ -101,3 +104,98 @@
     font-size: 22px;
   }
 }
+/* ✅ صف النص + الختم */
+.sd-scope .sd-row{
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start; /* ✅ بدل space-between */
+  gap:4px;
+}
+
+/* النص ياخذ مساحة أكبر */
+.sd-scope .sd-info{
+  flex: 1;
+  min-width: 0;
+}
+
+/* ✅ stamp shape (صغير + أبيض) */
+.sd-scope .sd-stamp{
+  flex: 0 0 auto;
+  width: 120px;
+  height: 120px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.92);
+  box-shadow: 0 10px 22px rgba(0,0,0,0.18);
+  display: grid;
+  place-items: center;
+  position: relative;
+  margin-top: 6px;
+  margin-left: auto; /* ✅ يضل يمين بس مو "مشدود" */
+ transform: rotate(-10deg) translateX(-50px);
+
+    border: 1px solid rgba(15,79,115,0.20);
+   
+}
+
+/* حافة متقطعة مثل ختم */
+.sd-scope .sd-stamp::before{
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border-radius: 999px;
+  border: 2px dashed rgba(42,111,151,0.45);
+}
+
+/* داخل الختم */
+.sd-scope .sd-stamp-inner{
+  width: 86px;
+  height: 86px;
+  border-radius: 999px;
+  border: 2px solid rgba(42,111,151,0.30);
+
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  text-align: center;
+  padding: 10px;
+  color: #0f4f73; /* ✅ أغمق = أوضح */
+}
+
+
+/* كلمة STAMP */
+.sd-scope .sd-stamp-title{
+  font-weight: 950;          /* ✅ أوضح */
+  letter-spacing: 2.4px;     /* ✅ ختم */
+  font-size: 11px;         /* ✅ مناسب للدائرة */
+  line-height: 1.15;
+  text-transform: uppercase;
+  color: #0f4f73;            /* ✅ أغمق */
+  text-shadow: 0 1px 0 rgba(255,255,255,0.35); /* ✅ contrast لطيف */
+  transform: translateY(0);  /* ✅ شيل الإزاحة */
+}
+
+
+
+/* ENTRY / EXIT */
+.sd-scope .sd-stamp-sub{
+  margin-top: 6px;
+  font-weight: 800;
+  font-size: 13px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(42,111,151,0.10);
+}
+
+/* موبايل: الختم ينزل تحت */
+@media (max-width: 520px){
+  .sd-scope .sd-row{
+    flex-direction: column;
+    align-items: center;
+    
+  }
+  .sd-scope .sd-stamp{
+    transform: rotate(-8deg);
+  }
+}
+

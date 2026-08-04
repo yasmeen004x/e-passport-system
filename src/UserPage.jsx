@@ -6,6 +6,8 @@ import { useNavigate } from "react-router-dom";
 import { FaInstagram, FaLinkedin } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
 import { ethers } from "ethers";
+import { api } from "./api";
+
 
 const RPC_URL = import.meta.env.VITE_BSC_RPC_URL;
 const CONTRACT_ADDRESS =
@@ -88,8 +90,10 @@ function UserPage() {
         alert("This passport is not active.");
         return;
       }
+await api.post("/api/auth/user-session", { idNumber: nationalId });
+navigate("/loading-passport", { state: { passport } });
 
-      navigate("/loading-passport", { state: { passport } });
+      
     } catch (err) {
       console.error(err);
       const msg = (err?.shortMessage || err?.message || "").toLowerCase();

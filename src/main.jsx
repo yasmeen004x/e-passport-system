@@ -1,14 +1,17 @@
 // main.jsx
-import React from "react";
+import React from "react";//مكتبة بناء واجهات المستخدم
 import ReactDOM from "react-dom/client";
 import "./index.css";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+//فعّل التنقل بين صفحات التطبيق باستخدام رابط المتصفح
+//حاوية تحتوي المسارات
+//Define a specific path + which component opens at it
 import App from "./App";
 import NewPassport from "./NewPassport";
 import Fingerprint from "./Fingerprint";
 import FingerprintLogin from "./FingerprintLogin";
 import PassportData from "./PassportData";
-import UserPage from "./UserPage"; // استدعاء الصفحة الجديدة
+import UserPage from "./UserPage"; 
 import TempPassportPage from "./TempPassportPage";
 import CivilLogin from "./CivilLogin";
 import BorderLogin from "./BorderLogin";
@@ -16,9 +19,12 @@ import PassportEmp from "./passport-emp";
 import StampForm from "./StampForm";
 import StampData from "./StampData";
 
+//هل المستخدم داخل دومين المستخدم النهائي
 if (window.location.hostname === "user.e-passport.me") {
+  //تعطيل استدعاء الـ API
   const originalFetch = window.fetch;
-
+//إعادة تعريف fetch
+//يعني أي طلب API سيمر من هنا
   window.fetch = (input, init) => {
     const url = typeof input === "string" ? input : (input?.url || "");
 
@@ -34,10 +40,10 @@ if (window.location.hostname === "user.e-passport.me") {
       );
     }
 
-    return originalFetch(input, init);
+    return originalFetch(input, init);//يسمح فقط بالطلبات الآمنة
   };
 }
-ReactDOM.createRoot(document.getElementById("root")).render(
+ReactDOM.createRoot(document.getElementById("root")).render(   //Run the application and link it to root.
   <React.StrictMode>
     <Router>
       <Routes>
@@ -58,3 +64,8 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     </Router>
   </React.StrictMode>
 );
+
+
+
+
+//SPA (Single Page Application) باستخدام React

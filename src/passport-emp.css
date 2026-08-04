@@ -5,22 +5,20 @@
   min-height: 100vh;
 }
 
-/* صفحة الموظف فقط */
+
 .emp-passport-container {
   min-height: 100vh;
   background: linear-gradient(135deg, #2a6f97 0%, #61a5c2 100%);
   color: #fff;
   font-family: "Poppins", sans-serif;
-
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-
   padding-top: 0;
 }
 
-/* layout */
+
 .emp-passport-layout {
   width: min(680px, 92vw);
   margin-top: -30px;
@@ -121,7 +119,7 @@
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
 }
 
-/* موبايل */
+
 @media (max-width: 520px) {
   .emp-passport-content {
     flex-direction: column;

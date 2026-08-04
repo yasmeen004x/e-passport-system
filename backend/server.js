@@ -1,15 +1,51 @@
 // server.js
 const path = require("path");
 require("dotenv").config({ path: path.join(__dirname, ".env") });
-
-const express = require("express");
-const cors = require("cors");
+const express = require("express");//انشاء السيرفر
+const cors = require("cors");//السماح بالموقع بالوصول
 const bodyParser = require("body-parser");
-const helmet = require("helmet");
-const multer = require("multer");
-const db = require("./db");
-
+const helmet = require("helmet");//حماية امنية
+const multer = require("multer");//رفع الصور
+const db = require("./db");//الاتصال بالداتابيس
 const app = express();
+// ================== Env ==================
+const PORT = process.env.PORT || 5000;
+const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || "http://localhost:5173";
+const DEVICE_URL = process.env.DEVICE_URL || "http://10.0.0.1";
+const session = require("express-session");
+const cookieParser = require("cookie-parser");
+
+app.set("trust proxy", 1);
+
+app.use(cookieParser());
+app.use(
+  cors({
+    origin: FRONTEND_ORIGIN,
+    methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+    credentials: true,
+  })
+);
+app.options("*", cors({
+  origin: FRONTEND_ORIGIN,
+  credentials: true
+}));
+
+
+// Session middleware
+app.use(
+  session({
+    name: "sid",
+    secret: process.env.SESSION_SECRET || "change-me",
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: false, // إذا HTTPS خليها true
+      maxAge: 1000 * 60 * 60 * 8, // 8 ساعات
+    },
+  })
+);
 
 // ================== Helpers (SAFE FIXES) ==================
 const toMysqlDate = (v) => {
@@ -89,10 +125,7 @@ const upload = multer({
   },
 });
 
-// ================== Env ==================
-const PORT = process.env.PORT || 5000;
-const FRONTEND_ORIGIN = process.env.FRONTEND_ORIGIN || "http://localhost:5173";
-const DEVICE_URL = process.env.DEVICE_URL || "http://10.0.0.1";
+
 
 console.log("🔧 Using DEVICE_URL =", DEVICE_URL);
 console.log("🔧 FRONTEND_ORIGIN =", FRONTEND_ORIGIN);
@@ -108,16 +141,25 @@ app.use(
   })
 );
 
-app.use(
-  cors({
-    origin: FRONTEND_ORIGIN,
-    methods: ["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
-  })
-);
+
+
 
 app.use(bodyParser.json());
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use("/uploads", express.static(path.join(__dirname, "uploads")));
+// ================== No-cache middleware ==================
+const noStore = (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate, private");
+  res.setHeader("Pragma", "no-cache");
+  res.setHeader("Expires", "0");
+  next();
+};
+app.use("/api", noStore); 
+
+const requireAuth = (req, res, next) => {
+  if (!req.session?.user) return res.status(401).json({ error: "Unauthorized" });
+  next();
+};
 
 // ================== Health ==================
 app.get("/api/health", (_req, res) => {
@@ -127,6 +169,28 @@ app.get("/api/health", (_req, res) => {
 // ==================================================
 // AUTH
 // ==================================================
+app.post("/api/auth/user-session", noStore, (req, res) => {
+  const { idNumber } = req.body;
+  if (!idNumber) return res.status(400).json({ error: "idNumber required" });
+
+  req.session.user = { role: "TRAVELER", idNumber };
+  res.json({ ok: true });
+});
+
+app.get("/api/auth/me",  (req, res) => {
+  if (!req.session?.user) return res.status(401).json({ error: "Unauthorized" });
+  res.json({ user: req.session.user });
+});
+
+app.post("/api/auth/logout",  (req, res) => {
+  req.session.destroy((err) => {
+    // امسحي الكوكي حتى لو صار error
+    res.clearCookie("sid", { sameSite: "lax", secure: false });
+    if (err) return res.status(500).json({ error: "Logout failed" });
+    res.json({ ok: true });
+  });
+});
+
 app.post("/api/auth/civil-login", (req, res) => {
   const { staffCode, password } = req.body;
   if (!staffCode || !password) return res.status(400).json({ error: "staffCode و password مطلوبان" });
@@ -138,13 +202,23 @@ app.post("/api/auth/civil-login", (req, res) => {
     LIMIT 1
   `;
 
-  db.query(sql, [staffCode, password], (err, rows) => {
-    if (err) return res.status(500).json({ error: "Database error" });
-    if (!rows || rows.length === 0)
-      return res.status(401).json({ error: "بيانات الدخول غير صحيحة أو ليس موظف أحوال" });
+db.query(sql, [staffCode, password], (err, rows) => {
+  if (err) return res.status(500).json({ error: "Database error" });
+  if (!rows || rows.length === 0)
+    return res.status(401).json({ error: "بيانات الدخول غير صحيحة أو ليس موظف أحوال" });
 
-    res.json({ message: "✅ Civil login successful", employee: rows[0] });
-  });
+  const user = rows[0];
+
+  req.session.user = {
+    id: user.id,
+    staffCode: user.staffCode,
+    fullName: user.fullName,
+    role: user.role,
+  };
+
+  res.json({ message: "✅ Civil login successful", employee: user });
+});
+
 });
 
 app.post("/api/auth/officer-login", (req, res) => {
@@ -163,7 +237,17 @@ app.post("/api/auth/officer-login", (req, res) => {
     if (!rows || rows.length === 0)
       return res.status(401).json({ error: "بيانات الدخول غير صحيحة أو ليس ضابط جوازات" });
 
-    res.json({ message: "✅ Officer login successful", employee: rows[0] });
+    const user = rows[0];
+
+req.session.user = {
+  id: user.id,
+  staffCode: user.staffCode,
+  fullName: user.fullName,
+  role: user.role,
+};
+
+res.json({ message: "✅ Officer login successful", employee: user });
+
   });
 });
 
@@ -178,13 +262,42 @@ app.post("/api/auth/staff-login", (req, res) => {
     LIMIT 1
   `;
 
+
   db.query(sql, [staffCode, password], (err, rows) => {
     if (err) return res.status(500).json({ error: "Database error" });
     if (!rows || rows.length === 0) return res.status(401).json({ error: "بيانات الدخول غير صحيحة" });
 
-    res.json({ message: "✅ Login successful", employee: rows[0] });
+    const user = rows[0];
+
+req.session.user = {
+  id: user.id,
+  staffCode: user.staffCode,
+  fullName: user.fullName,
+  role: user.role,
+};
+
+res.json({ message: "✅ Login successful", employee: user });
+
   });
 });
+// ✅ من هون وطالع: كل /api محمي
+// ✅ احمي كل /api ما عدا auth و health
+
+app.use("/api", (req, res, next) => {
+  const p = req.path;
+
+  const publicPaths =
+    p.startsWith("/auth") ||
+    p === "/health" ||
+    p.startsWith("/device") ||
+    (req.method === "GET" && p.startsWith("/fingerprints/by-sensor/")) ||
+    (req.method === "GET" && /\/passports\/[^/]+\/photo$/.test(p)); // ✅
+
+  if (publicPaths) return next();
+  return requireAuth(req, res, next);
+});
+
+
 
 // ==================================================
 // PASSPORTS
@@ -282,10 +395,18 @@ app.get("/api/passports/:idNumber", (req, res) => {
     if (err) return res.status(500).json({ error: "Database error" });
     if (!rows || rows.length === 0) return res.status(404).json({ error: "Passport not found" });
 
-    const row = rows[0];
-    row.placeOfBirth = row.birthPlace;
-    row.dateOfBirth = row.dob;
-    res.json(row);
+   const row = rows[0];
+
+row.placeOfBirth = row.birthPlace;
+row.dateOfBirth = row.dob;
+
+// 👇 هذا هو المقصود
+if (row.status === "PENDING") {
+  delete row.decidedAt;
+  delete row.decidedBy;
+}
+
+res.json(row);  
   });
 });
 

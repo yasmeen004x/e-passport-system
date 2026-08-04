@@ -1,7 +1,5 @@
 /* src/UserPage.css */
 /* ✅ Scoped بالكامل داخل .up-scope عشان ما يأثر على أي صفحة ثانية */
-/*#5B7C8F*/
-/*#7A9CB3*/
 .up-scope .page-wrapper {
   min-height: 100vh;
   background-color:#2F8F9D

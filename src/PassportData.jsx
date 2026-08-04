@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import "./PassportData.css";
 import Header from "./Header";
-
+import { api } from "./api";
 const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
   import.meta.env.VITE_API_BASE ||
@@ -12,28 +12,33 @@ const API_BASE_URL =
 export default function PassportData() {
   const location = useLocation();
   const navigate = useNavigate();
-  const passport = location.state?.passport;
+  const initialPassport = location.state?.passport;
+//البيانات المرسلة من الصفحة السابقة
+const [passport, setPassport] = useState(initialPassport);
 
+//لتحديد حالة القرار إذا تم الموافقة أو الرفض
   const [decisionMade, setDecisionMade] = useState(null); // null | "access" | "deny"
+  //رابط صورة صاحب الجواز.
   const [photoUrl, setPhotoUrl] = useState("");
 
-  useEffect(() => {
-    const id = passport?.idNumber;
-    if (!id) return;
+useEffect(() => {
+  const id = passport?.idNumber;
+  if (!id) return;
 
-    fetch(`${API_BASE_URL}/api/passports/${id}/photo`)
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then((data) => {
-        const clean = (data.photoUrl || "").replace(/\s+/g, "");
-        setPhotoUrl(clean);
-      })
-      .catch(() => setPhotoUrl(""));
-  }, [passport?.idNumber]);
+  api
+    .get(`/api/passports/${encodeURIComponent(id)}/photo`)
+    .then(({ data }) => {
+      const clean = (data.photoUrl || "").toString().replace(/\s+/g, "");
+      setPhotoUrl(clean);
+    })
+    .catch(() => setPhotoUrl(""));
+}, [passport?.idNumber]);
+
 
   if (!passport) {
     return (
       <p style={{ textAlign: "center", marginTop: 50 }}>
-        ❌ No passport data provided
+         No passport data provided
       </p>
     );
   }
@@ -46,8 +51,46 @@ export default function PassportData() {
 
   const placeOfBirth = passport.placeOfBirth ?? passport.birthPlace ?? "-";
   const dateOfBirth = passport.dateOfBirth ?? passport.dob ?? null;
+// ✅ 1) Send decision to backend so it gets saved in DB
+const sendDecision = async (status) => {
+  const id = passport?.idNumber;
+  if (!id) return;
+
+const decidedBy =
+  JSON.parse(localStorage.getItem("officer") || "null")?.staffCode;
+
+
+  if (!decidedBy) {
+    alert("انتهت الجلسة. سجلي دخول من جديد.");
+    navigate("/border-login");
+    return;
+  }
+
+  try {
+    await api.patch(`/api/passports/${encodeURIComponent(id)}/decision`, {
+      status,
+      decidedBy,
+    });
+
+    setDecisionMade(status === "APPROVED" ? "access" : "deny");
+  } catch (e) {
+    const msg =
+      e?.response?.data?.error ||
+      (e?.response?.status === 401 ? "Unauthorized" : null) ||
+      "Server unreachable";
+
+    alert(msg);
+
+    if (e?.response?.status === 401) {
+      navigate("/border-login");
+    }
+  }
+};
+
+
 
   const imgSrc = photoUrl ? `${photoUrl}?v=${Date.now()}` : "";
+
 
   return (
     <div className="pd-scope">
@@ -100,21 +143,24 @@ export default function PassportData() {
 
                     {!decisionMade && (
                       <div className="decision-buttons">
-                        <button
-                          type="button"
-                          className="access-button"
-                          onClick={() => setDecisionMade("access")}
-                        >
-                          Access
-                        </button>
+  <button
+  type="button"
+  className="access-button"
+  onClick={() => sendDecision("APPROVED")}
+>
+  Access
+</button>
 
-                        <button
-                          type="button"
-                          className="deny-button"
-                          onClick={() => setDecisionMade("deny")}
-                        >
-                          Deny
-                        </button>
+<button
+  type="button"
+  className="deny-button"
+  onClick={() => sendDecision("REJECTED")}
+>
+  Deny
+</button>
+
+
+
                       </div>
                     )}
 

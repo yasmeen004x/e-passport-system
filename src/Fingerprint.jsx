@@ -1,12 +1,18 @@
 // Fingerprint.jsx
-import React, { useMemo, useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import React, { useMemo, useState } from "react";//لتثبيت النصوص وعدم إعادة إنشائها
+//لإدارة الحالات
+import { useNavigate, useLocation } from "react-router-dom";//لاستقبال idNumber من الصفحة السابقة
 import "./Fingerprint.css";
 import fingerprintImg from "./image/fingerprint.png";
 import Header from "./Header";
+import { api } from "./api";
 
-const API_BASE = import.meta.env.VITE_API_BASE || "http://10.125.98.7:5000";
 
+//عنوان السيرفر (Backend)
+const API_BASE = import.meta.env.VITE_API_BASE;
+
+
+//يعرض للمستخدم ماذا يفعل الجهاز الآن
 export default function Fingerprint() {
   const TEXT = useMemo(
     () => ({
@@ -23,23 +29,26 @@ export default function Fingerprint() {
     }),
     []
   );
-
+//النص المعروض للمستخدم
   const [status, setStatus] = useState(TEXT.idle);
+  //نوع الرسالة
   const [statusType, setStatusType] = useState("info"); // info | success | error
   const [loading, setLoading] = useState(false);
+  //يحدد مرحلة التسجيل
   const [step, setStep] = useState(1);
+  //هل تمت العملية بنجاح أم لا
   const [enrolled, setEnrolled] = useState(false);
 
   const navigate = useNavigate();
   const location = useLocation();
-
+//استلام رقم الهوية
   // لازم يجي من الصفحة السابقة
   const idNumber = location.state?.idNumber || "";
 
   // نحاول نجيب بيانات الشخص لو متوفرة (من الصفحة السابقة)
-  const passedUser = location.state?.user || null; // optional
-  const passedPassport = location.state?.passport || null; // optional
-
+  const passedUser = location.state?.user || null; 
+  const passedPassport = location.state?.passport || null; 
+//تصنيف الرسائل (UI Logic)
   const classifyMessage = (msg = "", st = "") => {
     if (st === "success") return "success";
     const m = String(msg || "").toLowerCase();
@@ -55,8 +64,8 @@ export default function Fingerprint() {
     }
     return "error";
   };
-
-  const safeJson = async (res) => {
+//دوال أمان للـ API
+  /*const safeJson = async (res) => {
     try {
       return await res.json();
     } catch {
@@ -74,78 +83,71 @@ export default function Fingerprint() {
     } catch {
       return `Request failed (${res.status})`;
     }
-  };
+  };*/
 
-  // 1) تأكد أن passport موجود (حتى لا يرجع "No passport found")
-  //    إذا غير موجود -> ننشئ Placeholder من /api/users/:idNumber أو من state
-  const ensurePassportExists = async () => {
-    // جرّب GET /api/passports/:idNumber
-    const getRes = await fetch(`${API_BASE}/api/passports/${encodeURIComponent(idNumber)}`);
-    if (getRes.ok) return true;
-
-    // إذا مش موجود (404) نحاول ننشئه
-    if (getRes.status !== 404) {
-      const err = await readErrorMessage(getRes);
-      throw new Error(err || "Failed to check passport");
-    }
-
-    // نجلب بيانات الشخص من users إذا موجودة
-    let user = passedUser;
-    if (!user) {
-      const uRes = await fetch(`${API_BASE}/api/users/${encodeURIComponent(idNumber)}`);
-      if (uRes.ok) {
-        user = await safeJson(uRes);
-      }
-    }
-
-    // لو عندك بيانات جاهزة من state
-    const p = passedPassport || {};
-
-    // لازم نوفر الحقول الإلزامية للـ POST /api/passports:
-    // fullName, idNumber, birthPlace, motherName, dob, gender
-    const payload = {
-      fullName: p.fullName || user?.fullName || "UNKNOWN",
-      idNumber,
-      birthPlace: p.birthPlace || user?.birthPlace || "UNKNOWN",
-      motherName: p.motherName || user?.motherName || "UNKNOWN",
-      dob: p.dob || user?.dob || "1900-01-01",
-      gender: p.gender || user?.gender || "M",
-      // اختياري:
-      passportNumber: p.passportNumber || null,
-      issueDate: p.issueDate || null,
-      expiryDate: p.expiryDate || null,
-      createdBy: p.createdBy || null,
-    };
-
-    const createRes = await fetch(`${API_BASE}/api/passports`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    });
-
-    if (!createRes.ok && createRes.status !== 409) {
-      // 409 يعني موجود مسبقًا (تمام)
-      const err = await readErrorMessage(createRes);
-      throw new Error(err || "Failed to create passport placeholder");
-    }
-
+  //هل الجواز موجود في DB؟
+const ensurePassportExists = async () => {
+  try {
+    await api.get(`/api/passports/${encodeURIComponent(idNumber)}`);
     return true;
-  };
-
-
-  // 2) حفظ mapping
-  const saveFingerprintToDB = async (sensorId) => {
-    const res = await fetch(`${API_BASE}/api/fingerprint-map`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ idNumber, sensorId }),
-    });
-
-    if (!res.ok) {
-      const err = await readErrorMessage(res);
-      throw new Error(err || "DB save failed");
+  } catch (e) {
+    // إذا غير 404 -> مشكلة ثانية (مثلاً 401 Unauthorized)
+    if (e?.response?.status !== 404) {
+      const msg = e?.response?.data?.error || e?.message || "Failed to check passport";
+      throw new Error(msg);
     }
+  }
+
+  // إذا وصلنا هون يعني 404 -> لازم ننشئ placeholder
+  let user = passedUser;
+
+  if (!user) {
+    try {
+      const uRes = await api.get(`/api/users/${encodeURIComponent(idNumber)}`);
+      user = uRes.data;
+    } catch {}
+  }
+
+  const p = passedPassport || {};
+
+  const payload = {
+    fullName: p.fullName || user?.fullName || "UNKNOWN",
+    idNumber,
+    birthPlace: p.birthPlace || user?.birthPlace || "UNKNOWN",
+    motherName: p.motherName || user?.motherName || "UNKNOWN",
+    dob: p.dob || user?.dob || "1900-01-01",
+    gender: p.gender || user?.gender || "M",
+    passportNumber: p.passportNumber || null,
+    issueDate: p.issueDate || null,
+    expiryDate: p.expiryDate || null,
+    createdBy: p.createdBy || null,
   };
+
+  try {
+    await api.post("/api/passports", payload);
+  } catch (e) {
+    // 409 OK (موجود)
+    if (e?.response?.status !== 409) {
+      const msg = e?.response?.data?.error || e?.message || "Failed to create passport placeholder";
+      throw new Error(msg);
+    }
+  }
+
+  return true;
+};
+
+
+
+ 
+const saveFingerprintToDB = async (sensorId) => {
+  try {
+    await api.post("/api/fingerprint-map", { idNumber, sensorId });
+  } catch (e) {
+    const msg = e?.response?.data?.error || e?.message || "DB save failed";
+    throw new Error(msg);
+  }
+};
+
 
   const handleEnroll = async () => {
     if (!idNumber) {
@@ -159,81 +161,69 @@ export default function Fingerprint() {
     try {
       console.log("API_BASE =", API_BASE, "idNumber =", idNumber);
 
-      if (step === 1) {
-        setStatus(TEXT.scan1Prep);
-        setStatusType("info");
+     if (step === 1) {
+  setStatus(TEXT.scan1Prep);
+  setStatusType("info");
 
-        const res = await fetch(`${API_BASE}/api/device/enroll?step=1`);
-        if (!res.ok) {
-          const err = await readErrorMessage(res);
-          throw new Error(err || "Enroll step 1 failed");
-        }
-        const data = (await safeJson(res)) || {};
+  const { data } = await api.get("/api/device/enroll", { params: { step: 1 } });
 
-        const msg = data.message || TEXT.processing;
-        setStatus(msg);
-        setStatusType(classifyMessage(msg, data.status));
+  const msg = data?.message || TEXT.processing;
+  setStatus(msg);
+  setStatusType(classifyMessage(msg, data?.status));
 
-        // ننتقل للخطوة 2
-        if (data.status === "success" || data.status === "info") {
-          setStep(2);
-          setStatus(TEXT.scan2Prep);
-          setStatusType("info");
-        }
-      } else if (step === 2) {
-        setStatus(TEXT.scan2Prep);
-        setStatusType("info");
+  if (data?.status === "success" || data?.status === "info") {
+    setStep(2);
+    setStatus(TEXT.scan2Prep);
+    setStatusType("info");
+  }
+}
 
-        const res2 = await fetch(`${API_BASE}/api/device/enroll?step=2`);
-        if (!res2.ok) {
-          const err = await readErrorMessage(res2);
-          throw new Error(err || "Enroll step 2 failed");
-        }
-        const data2 = (await safeJson(res2)) || {};
+     else if (step === 2) {
+  setStatus(TEXT.scan2Prep);
+  setStatusType("info");
 
-        const msg2 = data2.message || TEXT.processing;
-        setStatus(msg2);
-        setStatusType(classifyMessage(msg2, data2.status));
+  const { data: data2 } = await api.get("/api/device/enroll", { params: { step: 2 } });
 
-        if (data2.status === "success") {
-          // نلتقط id من الجهاز
-          let finalId = data2.id ?? data2.sensorId;
+  const msg2 = data2?.message || TEXT.processing;
+  setStatus(msg2);
+  setStatusType(classifyMessage(msg2, data2?.status));
 
-          // محاولة verify لتحسين الدقة لو الجهاز يرجع id هناك
-          try {
-            const vRes = await fetch(`${API_BASE}/api/device/verify`);
-            if (vRes.ok) {
-              const vData = (await safeJson(vRes)) || {};
-              if (vData?.status === "success" && vData?.id !== undefined) {
-                finalId = vData.id;
-              }
-            }
-          } catch {
-            // ignore
-          }
+  if (data2?.status === "success") {
+    let finalId = data2.id ?? data2.sensorId;
 
-          if (finalId === undefined || finalId === null || finalId === "") {
-            throw new Error("Missing final sensor id");
-          }
-console.log("FINAL SENSOR ID =", finalId, "ID_NUMBER =", idNumber);
-          // ✅ هنا الحل: تأكدي passport موجود قبل المابينغ
-          await ensurePassportExists();
-
-          // بعد ما صار موجود -> احفظ المابينغ
-          await saveFingerprintToDB(finalId);
-
-          setStatus(TEXT.enrolled);
-          setStatusType("success");
-          setEnrolled(true);
-        } else {
-          setStatus("Enrollment failed. Please try again.");
-          setStatusType("error");
-          setStep(1);
-        }
+    // verify (اختياري)
+    try {
+      const { data: vData } = await api.get("/api/device/verify");
+      if (vData?.status === "success" && vData?.id !== undefined) {
+        finalId = vData.id;
       }
+    } catch {}
+
+    if (finalId === undefined || finalId === null || finalId === "") {
+      throw new Error("Missing final sensor id");
+    }
+
+    await ensurePassportExists();
+    await saveFingerprintToDB(finalId);
+
+    setStatus(TEXT.enrolled);
+    setStatusType("success");
+    setEnrolled(true);
+  } else {
+    setStatus("Enrollment failed. Please try again.");
+    setStatusType("error");
+    setStep(1);
+  }
+}
+
     } catch (err) {
       console.error(err);
-      const msg = err?.message || TEXT.deviceError;
+ const msg =
+  err?.response?.data?.error ||
+  err?.response?.data?.message ||
+  err?.message ||
+  TEXT.deviceError;
+
 
       // لو المشكلة من المابينغ خليه واضح
       if (String(msg).toLowerCase().includes("passport") || String(msg).toLowerCase().includes("mapping")) {

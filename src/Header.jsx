@@ -1,23 +1,15 @@
 // Header.jsx
 import React from "react";
-import { useNavigate } from "react-router-dom";
-import { FaPassport } from "react-icons/fa";
+import { FaPassport } from "react-icons/fa";//Importing a passport icon from the react-icons library
 import "./Header.css";
 
-export default function Header() {
-  const navigate = useNavigate();
+export default function Header() {//Functional Component
+
 
   return (
     <header className="ep-header">
       <div
         className="ep-header-left"
-        onClick={() => navigate("/")}
-        role="button"
-        tabIndex={0}
-        style={{ cursor: "pointer" }}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") navigate("/");
-        }}
       >
         <FaPassport className="ep-logo" />
         <span className="ep-header-text">e-passport</span>

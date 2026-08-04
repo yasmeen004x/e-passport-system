@@ -17,14 +17,10 @@ export default function PassportEmp() {
   const idNumberFromState =
     location.state?.idNumber || initialPassport?.idNumber || null;
 
-  const photoUrlFromState = (location.state?.photoUrl || "")
-    .toString()
-    .replace(/\s+/g, "");
+  const photoUrlFromState = (location.state?.photoUrl || "").toString().trim();
 
   const [passport, setPassport] = useState(initialPassport);
-  const [loading, setLoading] = useState(!initialPassport && !!idNumberFromState);
-  const [error, setError] = useState("");
-
+  const [loading, setLoading] = useState(true);
   const [photoUrl, setPhotoUrl] = useState(photoUrlFromState);
   const [cacheBuster, setCacheBuster] = useState(() => Date.now());
 
@@ -34,7 +30,7 @@ export default function PassportEmp() {
   );
 
   const formatDate = (d) => {
-    if (!d) return "";
+    if (!d) return "-";
     const date = new Date(d);
     if (Number.isNaN(date.getTime())) return d;
     return date.toLocaleDateString("en-GB");
@@ -48,40 +44,44 @@ export default function PassportEmp() {
     }
   };
 
-  // ✅ Fetch passport if not provided
+  // ===== جلب بيانات الجواز =====
   useEffect(() => {
-    if (passport || !idNumberFromState) return;
+    if (passport) {
+      setLoading(false);
+      return;
+    }
+    if (!idNumberFromState) {
+      setLoading(false);
+      return;
+    }
 
     const controller = new AbortController();
 
     (async () => {
       try {
-        setLoading(true);
-        setError("");
+      const res = await fetch(`/api/passports/${idNumberFromState}`, {
+  signal: controller.signal,
+  credentials: "include",
+});
 
-        const res = await fetch(`${API_BASE_URL}/api/passports/${idNumberFromState}`, {
-          signal: controller.signal,
-        });
 
-        if (!res.ok) throw new Error("Failed to fetch passport data");
+        if (!res.ok) throw new Error(`Fetch failed (${res.status})`);
 
         const data = await safeJson(res);
 
         setPassport({
-          fullName: data.fullName,
-          idNumber: data.idNumber,
-          birthPlace: data.birthPlace,
-          motherName: data.motherName,
-          dob: data.dob,
-          gender: data.gender,
-          passportNumber: data.passportNumber,
-          issueDate: data.issueDate,
-          expiryDate: data.expiryDate,
+          fullName: data.fullName || "-",
+          idNumber: data.idNumber || "-",
+          birthPlace: data.birthPlace || "-",
+          motherName: data.motherName || "-",
+          dob: data.dob || "",
+          gender: data.gender || "-",
+          passportNumber: data.passportNumber || "-",
+          issueDate: data.issueDate || "",
+          expiryDate: data.expiryDate || "",
         });
-      } catch (err) {
-        if (err?.name === "AbortError") return;
-        console.error(err);
-        setError("Failed to load passport data");
+      } catch (e) {
+        if (e.name !== "AbortError") console.error(e);
       } finally {
         setLoading(false);
       }
@@ -90,7 +90,7 @@ export default function PassportEmp() {
     return () => controller.abort();
   }, [passport, idNumberFromState]);
 
-  // ✅ Fetch photo only if not passed via state
+  // ===== جلب الصورة =====
   useEffect(() => {
     if (!id) return;
     if (photoUrlFromState) return;
@@ -99,22 +99,21 @@ export default function PassportEmp() {
 
     (async () => {
       try {
-        const res = await fetch(`${API_BASE_URL}/api/passports/${id}/photo`, {
-          signal: controller.signal,
-        });
+      const res = await fetch(`/api/passports/${id}/photo`, {
+  signal: controller.signal,
+  credentials: "include",
+});
 
-        if (!res.ok) {
-          setPhotoUrl("");
-          return;
-        }
+
+        if (!res.ok) return;
 
         const data = await safeJson(res);
-        const clean = (data.photoUrl || "").toString().replace(/\s+/g, "");
+        const clean = (data.photoUrl || "").toString().trim();
 
         setPhotoUrl(clean);
-        if (clean) setCacheBuster(Date.now()); // ✅ يحدث مرة لما تتغير الصورة
-      } catch (err) {
-        if (err?.name === "AbortError") return;
+        if (clean) setCacheBuster(Date.now());
+      } catch (e) {
+        if (e.name !== "AbortError") console.error(e);
         setPhotoUrl("");
       }
     })();
@@ -124,21 +123,24 @@ export default function PassportEmp() {
 
   if (loading) {
     return (
-      <div className="emp-passport-page">
+      <div className="emp-passport-page blue-only">
         <Header />
-        <div className="emp-passport-container">
-          <div className="emp-passport-layout">
-            <div className="emp-passport-box">
-              <h1 className="emp-passport-title">Loading passport data...</h1>
-            </div>
-          </div>
-        </div>
       </div>
     );
   }
 
-  if (error) return <h1 style={{ textAlign: "center" }}>{error}</h1>;
-  if (!passport) return <h1 style={{ textAlign: "center" }}>No passport data found</h1>;
+  if (!passport) {
+    return (
+      <div className="emp-passport-page blue-only">
+        <Header />
+        <div style={{ textAlign: "center", marginTop: "120px" }}>
+          <button className="emp-btn" onClick={() => navigate("/newpassport")}>
+            Go Home
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   const hasPhoto = !!photoUrl;
 
@@ -176,8 +178,6 @@ export default function PassportEmp() {
                     src={`${photoUrl}?v=${cacheBuster}`}
                     alt="employee"
                     className="emp-passport-img"
-                    loading="lazy"
-                    decoding="async"
                   />
                 </div>
               )}

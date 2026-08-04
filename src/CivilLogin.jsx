@@ -4,54 +4,62 @@ import "./CivilLogin.css";
 import Header from "./Header";
 import { useNavigate } from "react-router-dom";
 import { FiEye, FiEyeOff } from "react-icons/fi";
+import { api } from "./api";
+//تحديد عنوان السيرفر
+//const API_BASE_URL = import.meta.env.VITE_API_URL || "http://10.77.254.7:5000";
 
-const API_BASE_URL =
-  import.meta.env.VITE_API_BASE_URL ||
-  import.meta.env.VITE_API_BASE ||
-  "http://localhost:5000";
 
 export default function CivilLogin() {
   const navigate = useNavigate();
 
-  const [staffCode, setStaffCode] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [staffCode, setStaffCode] = useState("");//رقم/كود الموظف (مثل CIV-1001)
+  const [password, setPassword] = useState("");//كلمة المرور
+  const [showPassword, setShowPassword] = useState(false);//يتحكم إن كانت كلمة المرور تظهر نص عادي أو نجوم
+  const [loading, setLoading] = useState(false);//أثناء إرسال الطلب للسيرفر لتعطيل الزر وتغيير النص.
+  const [error, setError] = useState("");//رسالة خطأ تظهر للمستخدم
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
+  console.log("staff localStorage =", localStorage.getItem("staff"));
 
-    if (!staffCode.trim() || !password) {
-      setError("الرجاء إدخال رقم الموظف وكلمة السر");
-      return;
-    }
+  //عند الضغط على Login
+ const handleSubmit = async (e) => {
+  e.preventDefault();
+  setError("");
 
-    setLoading(true);
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/auth/staff-login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ staffCode: staffCode.trim(), password }),
-      });
+  if (!staffCode.trim() || !password) {
+    setError("الرجاء إدخال رقم الموظف وكلمة السر");
+    return;
+  }
 
-      const data = await res.json().catch(() => ({}));
+  setLoading(true);
 
-      if (!res.ok) {
-        setError(data.error || "فشل تسجيل الدخول");
-        return;
-      }
+  try {
+    const res = await api.post("/api/auth/staff-login", {
+      staffCode: staffCode.trim(),
+      password,
+    });
 
-      localStorage.setItem("staff", JSON.stringify(data.employee));
-      navigate("/newpassport");
-    } catch (err) {
-      console.error("Login error:", err);
-      setError("حدث خطأ في الاتصال بالسيرفر");
-    } finally {
-      setLoading(false);
-    }
-  };
+    // res.data = { message, employee }
+    localStorage.setItem("staff", JSON.stringify(res.data.employee));
+    await api.get("/api/auth/me");
+
+    console.log("Saved staff:", res.data.employee);
+
+    navigate("/newpassport");
+  } catch (err) {
+    console.error("Login error:", err);
+
+    // axios error message from backend
+    const msg =
+      err?.response?.data?.error ||
+      (err?.response?.status === 401 ? "بيانات الدخول غير صحيحة" : null) ||
+      "حدث خطأ في الاتصال بالسيرفر";
+
+    setError(msg);
+  } finally {
+    setLoading(false);
+  }
+};
+
 
   return (
     <div className="cl-scope">
@@ -76,7 +84,7 @@ export default function CivilLogin() {
                   type="text"
                   placeholder="Enter your staff code (CIV-1001)"
                   value={staffCode}
-                  onChange={(e) => setStaffCode(e.target.value)}
+                  onChange={(e) => setStaffCode(e.target.value)}//هذا يسمى Controlled Component
                   className="civil-input"
                   autoComplete="new-password"
                 />

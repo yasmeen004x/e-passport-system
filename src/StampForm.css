@@ -21,14 +21,16 @@
 }
 
 .sf-scope .stamp-card {
-  width: min(560px, 92vw);
+ width: min(480px, 88vw);
+   /* ⬅️ كان 560 */
   background: rgba(255, 255, 255, 0.16);
   backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.25);
   border-radius: 14px;
-  padding: 22px 22px;
+  padding: 20px 20px;        /* ⬅️ أخف شوي */
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.14);
 }
+
 
 .sf-scope .stamp-card h2 {
   text-align: center;

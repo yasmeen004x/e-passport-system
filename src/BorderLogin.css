@@ -1,5 +1,5 @@
 /* BorderLogin.css */
-
+/*تصميم الصفحة*/
 .border-login-page {
   min-height: 100vh;
   display: flex;
@@ -8,7 +8,7 @@
   font-family: "Poppins", sans-serif;
   color: #ffffff;
 }
-
+/*تصميم الصندوق*/
 .border-login-page .border-login-container {
   display: flex;
   align-items: center;

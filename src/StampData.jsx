@@ -4,6 +4,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { BrowserProvider, Contract } from "ethers";
 import Header from "./Header";
 import "./StampData.css";
+import { api } from "./api";
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:5000";
 
@@ -19,12 +20,17 @@ export default function StampData() {
 
   const [lastStamp, setLastStamp] = useState(null);
   const [loading, setLoading] = useState(true);
+const stampTitle = from === "USER" ? "LAST MOVEMENT" : "STAMPED";
 
   const formatDate = (dateStr) => {
     if (!dateStr) return "";
     const d = new Date(dateStr);
     if (isNaN(d)) return dateStr;
-    return d.toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" });
+    return d.toLocaleDateString("en-GB", {
+      day: "2-digit",
+      month: "2-digit",
+      year: "numeric",
+    });
   };
 
   useEffect(() => {
@@ -45,53 +51,77 @@ export default function StampData() {
             stampDate: lastMovement.stampDate,
             stampNumber: lastMovement.stampNumber,
             borderPoint: lastMovement.borderPoint,
-            createdAt: lastMovement.recordedAt ? new Date(lastMovement.recordedAt * 1000).toISOString() : null,
+            createdAt: lastMovement.recordedAt
+              ? new Date(lastMovement.recordedAt * 1000).toISOString()
+              : null,
           });
           return;
         }
 
-        // ✅ blockchain-only: إذا ما في lastMovement اقرأي من العقد
-       // ✅ blockchain-only: إذا ما في lastMovement اقرأي من العقد (بدون تأكيد MetaMask)
-if (isBlockchainOnlyHost) {
-  const RPC_URL = import.meta.env.VITE_RPC_URL; // حطيه بالـ .env
-  let provider;
+        // ✅ blockchain-only: إذا ما في lastMovement اقرأي من العقد (بدون MetaMask popup)
+        if (isBlockchainOnlyHost) {
+          const RPC_URL = import.meta.env.VITE_RPC_URL; // حطيه بالـ .env
+          let provider;
 
-  if (window.ethereum) {
-    // قراءة فقط بدون طلب accounts => ما في popup
-    provider = new BrowserProvider(window.ethereum);
-  } else if (RPC_URL) {
-    // fallback بدون ميتاماسك نهائياً
-    const { JsonRpcProvider } = await import("ethers");
-    provider = new JsonRpcProvider(RPC_URL);
-  } else {
-    throw new Error("No provider available (MetaMask missing and VITE_RPC_URL not set)");
-  }
+          if (window.ethereum) {
+            // قراءة فقط بدون طلب accounts => ما في popup
+            provider = new BrowserProvider(window.ethereum);
+          } else if (RPC_URL) {
+            // fallback بدون ميتاماسك نهائياً
+            const { JsonRpcProvider } = await import("ethers");
+            provider = new JsonRpcProvider(RPC_URL);
+          } else {
+            throw new Error("No provider available (MetaMask missing and VITE_RPC_URL not set)");
+          }
 
-  const contract = new Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
+          const contract = new Contract(CONTRACT_ADDRESS, CONTRACT_ABI, provider);
+          const list = await contract.getAllMovements(BigInt(idNumber));
 
-  const list = await contract.getAllMovements(BigInt(idNumber));
-  if (list && list.length > 0) {
-    const m = list[list.length - 1];
-    setLastStamp({
-      country: m.core.country,
-      movementType: Number(m.core.movementType) === 0 ? "ENTRY" : "EXIT",
-      stampDate: m.core.stampDate,
-      stampNumber: m.core.stampNumber,
-      borderPoint: m.core.borderPoint,
-      createdAt: new Date(Number(m.recordedAt) * 1000).toISOString(),
-    });
+          if (list && list.length > 0) {
+            const m = list[list.length - 1];
+            setLastStamp({
+              country: m.core.country,
+              movementType: Number(m.core.movementType) === 0 ? "ENTRY" : "EXIT",
+              stampDate: m.core.stampDate,
+              stampNumber: m.core.stampNumber,
+              borderPoint: m.core.borderPoint,
+              createdAt: new Date(Number(m.recordedAt) * 1000).toISOString(),
+            });
+          } else {
+            setLastStamp(null);
+          }
+          return;
+        }
+
+        // ✅ لوكال: Backend
+        // ✅ لوكال: Backend
+/*const res = await api.get(`/api/passports/${idNumber}/movements`);
+const data = res.data;
+setLastStamp(Array.isArray(data) && data.length > 0 ? data[0] : null);
+
+        if (!res.ok) throw new Error(data?.error || "Failed to load movements");
+
+        setLastStamp(Array.isArray(data) && data.length > 0 ? data[0] : null);*/
+        // ✅ لوكال: Backend
+try {
+  const { data } = await api.get(
+    `/api/passports/${encodeURIComponent(idNumber)}/movements`
+  );
+
+  if (Array.isArray(data) && data.length > 0) {
+    setLastStamp(data[0]); // إذا الأحدث أول
+    // إذا طلع قديم بدل جديد: بدّليها لـ data[data.length - 1]
   } else {
     setLastStamp(null);
   }
+
+  return; // مهم عشان ما يكمل تحت
+} catch (e) {
+  console.error("Failed to load movements:", e?.response?.data || e);
+  setLastStamp(null);
   return;
 }
 
-
-        // ✅ لوكال: نفس ما كان (Backend)
-        const res = await fetch(`${API_BASE_URL}/api/passports/${idNumber}/movements`);
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error || "Failed to load movements");
-        setLastStamp(Array.isArray(data) && data.length > 0 ? data[0] : null);
       } catch (e) {
         console.error(e);
         setLastStamp(null);
@@ -107,6 +137,7 @@ if (isBlockchainOnlyHost) {
   return (
     <div className="sd-scope">
       <div className={`sd-page ${from === "STAFF" ? "sd-from-staff" : ""}`}>
+        
         <Header />
 
         <main className="sd-content sd-fade-in">
@@ -116,12 +147,33 @@ if (isBlockchainOnlyHost) {
             {loading ? (
               <p className="sd-muted">Loading stamp...</p>
             ) : lastStamp ? (
-              <div className="sd-info">
-                <p><strong>Country:</strong> {lastStamp.country}</p>
-                <p><strong>Direction:</strong> {lastStamp.movementType}</p>
-                <p><strong>Date:</strong> {formatDate(lastStamp.stampDate || lastStamp.createdAt)}</p>
-                <p><strong>Stamp Number:</strong> {lastStamp.stampNumber}</p>
-                <p><strong>Border Point:</strong> {lastStamp.borderPoint}</p>
+              <div className="sd-row">
+                <div className="sd-info">
+                  <p><strong>Country:</strong> {lastStamp.country}</p>
+                  <p><strong>Direction:</strong> {lastStamp.movementType}</p>
+                  <p><strong>Date:</strong> {formatDate(lastStamp.stampDate || lastStamp.createdAt)}</p>
+                  <p><strong>Stamp Number:</strong> {lastStamp.stampNumber}</p>
+                  <p><strong>Border Point:</strong> {lastStamp.borderPoint}</p>
+                </div>
+
+                {/* ✅ Stamp Shape (white, small, right) */}
+                <div className="sd-stamp" aria-hidden="true">
+                  <div className="sd-stamp-inner">
+<div className="sd-stamp-title">
+  {stampTitle === "LAST MOVEMENT" ? (
+    <>
+      LAST<br />MOVEMENT
+    </>
+  ) : (
+    "STAMPED"
+  )}
+</div>
+
+
+
+                    {/*<div className="sd-stamp-sub">{lastStamp.movementType}</div>*/}
+                  </div>
+                </div>
               </div>
             ) : (
               <p className="sd-muted">No stamp data available.</p>
@@ -131,9 +183,12 @@ if (isBlockchainOnlyHost) {
               <button
                 className="sd-back-btn"
                 type="button"
-                onClick={() => navigate(from === "USER" ? "/UserPage" : "/fingerprint-login")}
+                onClick={() => {
+                  if (from === "USER") navigate(-1);
+                  else navigate("/fingerprint-login");
+                }}
               >
-                Logout
+                {from === "USER" ? "Back to Passport" : "Go Home"}
               </button>
             </div>
           </div>

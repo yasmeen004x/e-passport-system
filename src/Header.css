@@ -1,33 +1,36 @@
 /* Header.css */
+/*تثبيت الهيدر*/
 .ep-header {
-  position: fixed;
+  position: fixed;/*يثبت الهيدر في الشاشة.*/
+  /*أعلى الصفحة
+ممتد بعرض الشاشة كامل*/
   top: 0;
   left: 0;
   right: 0;
-  z-index: 999;
+  z-index: 999;/*يتحكم بترتيب الطبقات*/
 
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  display: flex;/*يجعل العناصر داخل الهيدر في صف واحد أفقي*/
+  align-items: center;/*توسيط عمودي (الأيقونة والنص)*/
+  justify-content: space-between;/*يوزّع العناصر*/
 
-  padding: 18px 36px;
+  padding: 18px 36px;/*مسافة داخلية*/
 }
-
+/*تجميع الأيقونة مع النص*/
 .ep-header-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 12px;/*مسافة بين الأيقونة والنص*/
 }
-
+/*تنسيق الأيقونة*/
 .ep-logo {
-  font-size: 32px;
-  color: #ffffff;
+  font-size: 32px;/*لأن الأيقونة تُعامل كنص (Icon Font).*/
+  color: #ffffff;/*لون أبيض*/
 }
-
+/*محاذاة النص*/
 .ep-header-text {
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 700;/*نص عريض (Bold).*/
   color: #ffffff;
-  position: relative;
-  top: -4px;
+  position: relative;/*يسمح بتحريك العنصر نسبيًا لمكانه الطبيعي*/
+  top: -4px;/*يرفع النص قليلًا للأعلى.*/
 }

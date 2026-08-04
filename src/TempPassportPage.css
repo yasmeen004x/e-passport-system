@@ -123,3 +123,60 @@
     text-align: center;
   }
 }
+/* زر Logout (نفس ديزاين FingerprintLogin) */
+.tp-scope .tp-logout-btn {
+  position: fixed;
+  top: 16px;
+  right: 24px;
+  background: #fff;
+  color: #1e3a5f;
+  border: none;
+  padding: 8px 20px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  transition: all 0.2s ease;
+  z-index: 999;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tp-scope .tp-logout-btn:hover {
+  background: #f1f5f9;
+  transform: translateY(-1px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+}
+
+.tp-scope .tp-logout-btn:active {
+  transform: scale(0.96);
+}
+
+.tp-scope .tp-logout-btn:focus {
+  outline: none;
+}
+/* Fade-in + slight upward movement عند تحميل الصفحة */
+.tp-scope .tp-fade-in {
+  opacity: 0;
+  transform: translateY(20px);
+  animation: tpFadeInUp 0.9s ease forwards;
+}
+
+@keyframes tpFadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* حركة عند hover على الصورة (خفة الظل والتحريك) */
+.tp-scope .tp-photo:hover .tp-img {
+  transform: scale(1.03);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  box-shadow: 0 12px 24px rgba(0,0,0,0.25);
+}

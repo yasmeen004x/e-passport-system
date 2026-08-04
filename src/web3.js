@@ -1,3 +1,4 @@
+//web3.js 
 const btn = document.getElementById('connectBtn');
 if (btn) btn.addEventListener('click', connectWallet);
 else console.warn('connectBtn مش لاقينه');

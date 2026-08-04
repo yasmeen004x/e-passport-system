@@ -13,18 +13,20 @@ const API_BASE_URL =
 
 export default function BorderLogin() {
   const navigate = useNavigate();
-
+//تخزين مدخلات المستخدم
   const [staffCode, setStaffCode] = useState("");
   const [password, setPassword] = useState("");
+  //للتحكم بعرض/إخفاء كلمة السر
   const [showPassword, setShowPassword] = useState(false);
-
+//لإظهار حالة التحميل أثناء الطلب
   const [loading, setLoading] = useState(false);
+  //لعرض رسالة الخطأ
   const [error, setError] = useState("");
-
+//منع إعادة تحميل الصفحة عند إرسال الفورم
   const handleLogin = async (e) => {
     e.preventDefault();
     setError("");
-
+//التحقق من المدخلات
     if (!staffCode.trim() || !password) {
       setError("الرجاء إدخال رقم الموظف وكلمة السر");
       return;
@@ -32,20 +34,22 @@ export default function BorderLogin() {
 
     try {
       setLoading(true);
+//إرسال البيانات للسيرفر
+      const res = await fetch(`/api/auth/officer-login`, {
 
-      const res = await fetch(`${API_BASE_URL}/api/auth/officer-login`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+         credentials: "include",
         body: JSON.stringify({ staffCode: staffCode.trim(), password }),
       });
 
       const data = await res.json().catch(() => ({}));
-
+//التعامل مع الرد
       if (!res.ok) {
         setError(data.error || "فشل تسجيل الدخول");
         return;
       }
-
+//عند نجاح تسجيل الدخول
       // ✅ حفظ بيانات الضابط
       localStorage.setItem("officer", JSON.stringify(data.employee));
 
@@ -53,7 +57,7 @@ export default function BorderLogin() {
       setPassword("");
 
       navigate("/fingerprint-login");
-    } catch (err) {
+    } catch (err) {//أخطاء الاتصال
       console.error("Border login error:", err);
       setError("حدث خطأ في الاتصال بالسيرفر");
     } finally {
