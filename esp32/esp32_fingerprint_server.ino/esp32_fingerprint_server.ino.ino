@@ -4,8 +4,8 @@
 #include <HTTPClient.h>             //ESP32 makes an HTTP request to a second server (you have API_BASE).
 
 // Wi-Fi settings
-const char* ssid     = "Rama04";
-const char* password = "rama._.04";
+const char* ssid = "YOUR_WIFI_NAME";
+const char* password = "YOUR_WIFI_PASSWORD";
 
 // Fingerprint sensor (UART) settings
 const int FINGER_RX = 16;              // sensor TX -> ESP32 RX GPIO16
@@ -18,7 +18,7 @@ Adafruit_Fingerprint finger(&fingerSerial);             //Create a finger object
 WebServer server(80);
 
 // An external server address that retrieves fingerprint data according to ID.
-const char* API_BASE = "http://10.255.140.7:5000/api/fingerprints/by-sensor/";
+const char* API_BASE = "http://YOUR_SERVER_IP:5000/api/fingerprints/by-sensor/";
 
 // ================== Constants ==================
 static const uint16_t FP_MAX_ID = 250; //Maximum storage capacity in the sensor
