@@ -21,7 +21,7 @@ The system consists of three main portals:
 - **Border Authority Portal** for recording passport entry and exit movements.
 - **Citizen Portal**, deployed using cloud computing, allowing citizens to securely access their passport information remotely.
 
-To improve security, the system integrates fingerprint authentication using an ESP32 with an R307S fingerprint sensor and stores passport records using blockchain technology to ensure data integrity.
+To improve security, the system integrates fingerprint authentication using an ESP32 with an R307S fingerprint sensor. It also uses blockchain-based verification of passport records to ensure data integrity and tamper resistance.
 
 ---
 
@@ -217,6 +217,18 @@ esp32/esp32_fingerprint_server.ino
 
 # Screenshots
 
+## Civil Registry Portal
+The Civil Registry Portal allows authorized staff to register, manage, approve, and reject passport applications.
+![Civil Registry Dashboard](screenshots/civil-registry/dashboard.png)
+
+## Border Authority Portal
+The Border Authority Portal allows staff to verify passports and record entry and exit movements.
+![Border Authority Dashboard](screenshots/border-authority/dashboard.png)
+
+## Citizen Portal
+
+The Citizen Portal allows citizens to securely access their passport information remotely.
+![Citizen Portal Dashboard](screenshots/citizen-portal/dashboard.png)
 Project screenshots are available inside the **screenshots** folder.
 
 Examples include:
@@ -244,9 +256,8 @@ Examples include:
 
 This graduation project was developed by:
 
+-Yasmeen Lahloub:Team Leadar
 - Rama Awad
-- Ola Freihat
-- Yasmeen Lahlob
 - Raghad Habayeb
 
 ---
@@ -255,7 +266,7 @@ This graduation project was developed by:
 
 This GitHub repository is maintained and documented by:
 
-**Rama Awad**
+**Yasmeen Lahloub**
 
 ---
 
