@@ -36,7 +36,7 @@ To improve security, the system integrates fingerprint authentication using an E
 - Fingerprint Authentication
 - Passport Photo Management
 - Passport Movement Tracking
-- Blockchain Integration
+- Blockchain Based Passport Record Verification
 - RESTful APIs
 - MySQL Database Integration
 
@@ -229,6 +229,7 @@ The Border Authority Portal allows staff to verify passports and record entry an
 
 The Citizen Portal allows citizens to securely access their passport information remotely.
 ![Citizen Portal Dashboard](screenshots/citizen-portal/dashboard.png)
+
 Project screenshots are available inside the **screenshots** folder.
 
 Examples include:
@@ -256,7 +257,7 @@ Examples include:
 
 This graduation project was developed by:
 
--Yasmeen Lahloub:Team Leadar
+- Yasmeen Lahloub: Team Leader
 - Rama Awad
 - Raghad Habayeb
 
